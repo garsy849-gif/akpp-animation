@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Как работает автомобиль? Коробка-автомат</title>
+<style>
+  :root{
+    --bg1:#070d1a; --bg2:#0e1930; --ink:#eaf2ff;
+    --accent:#ff8a1e; --steel:#5db2ff; --metal1:#c9d6e8; --metal2:#8fa2ba; --metal3:#5a6b82;
+    --ok:#39d98a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 50% -10%, #16233f 0%, var(--bg1) 60%);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+    overflow:hidden;
+  }
+  #stage{
+    position:relative;width:min(100vw, calc(100vh * 9 / 16));
+    aspect-ratio:9/16;background:linear-gradient(180deg,var(--bg2),var(--bg1) 70%);
+    border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);
+    perspective:1200px;
+  }
+  .scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s ease;will-change:opacity}
+  .scene.on{opacity:1;visibility:visible}
+
+  /* ---------- общий ---------- */
+  .h-title{
+    position:absolute;top:6%;left:8%;right:8%;text-align:center;font-weight:800;
+    font-size:clamp(20px,6.2cqw,34px);line-height:1.15;letter-spacing:.02em;
+    text-shadow:0 4px 18px rgba(0,0,0,.55);
+  }
+  .h-title small{display:block;font-size:.52em;font-weight:600;color:var(--steel);margin-top:.4em;letter-spacing:.14em;text-transform:uppercase}
+  .tag{
+    position:absolute;display:inline-block;background:rgba(10,18,34,.82);border:1px solid rgba(93,178,255,.45);
+    color:var(--ink);padding:.45em .8em;border-radius:10px;font-weight:700;font-size:clamp(11px,3.4cqw,17px);
+    box-shadow:0 6px 18px rgba(0,0,0,.45);backdrop-filter:blur(4px);
+  }
+  .tag b{color:var(--accent)}
+  #caps{
+    position:absolute;left:4%;right:4%;bottom:11%;min-height:3.4em;display:flex;align-items:flex-end;justify-content:center;
+    text-align:center;font-size:clamp(13px,4.1cqw,20px);font-weight:600;line-height:1.35;
+    text-shadow:0 2px 10px #000, 0 0 2px #000;z-index:30;pointer-events:none;
+  }
+  #caps span{background:rgba(5,10,20,.55);padding:.25em .6em;border-radius:8px}
+
+  /* ---------- сцена 1 ---------- */
+  #s1 .road{position:absolute;bottom:0;left:0;right:0;height:26%;
+    background:linear-gradient(180deg,#141d33,#0a1122 70%);border-top:2px solid #22314f}
+  #s1 .lane{position:absolute;bottom:12.5%;left:0;width:200%;height:4px;opacity:.5;
+    background:repeating-linear-gradient(90deg,#3c5a8f 0 60px,transparent 60px 130px);
+    animation:roadmove 1.1s linear infinite}
+  @keyframes roadmove{to{transform:translateX(-130px)}}
+  #s1 .car{position:absolute;bottom:13%;left:-40%;width:56%;animation:drivein 2.6s cubic-bezier(.2,.7,.2,1) forwards, bob 1.2s ease-in-out 2.6s infinite}
+  @keyframes drivein{to{left:26%}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .wheel{transform-origin:center;animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #s1 .s1title{position:absolute;top:14%;left:0;right:0;text-align:center;font-weight:900;
+    font-size:clamp(26px,8.4cqw,46px);opacity:0;animation:pop .7s .5s ease forwards}
+  #s1 .s1title em{color:var(--accent);font-style:normal}
+  #s1 .s1sub{position:absolute;top:27%;left:0;right:0;text-align:center;font-weight:600;color:var(--steel);
+    letter-spacing:.22em;text-transform:uppercase;font-size:clamp(11px,3.6cqw,18px);opacity:0;animation:pop .7s 1s ease forwards}
+  @keyframes pop{from{opacity:0;transform:translateY(24px) scale(.92)}to{opacity:1;transform:none}}
+
+  /* ---------- сцена 2: гидротрансформатор ---------- */
+  #s2 svg{position:absolute;inset:0;width:100%;height:100%}
+  .spin-cw{animation:spin 2.4s linear infinite;transform-origin:center}
+  .spin-ccw{animation:spin 2.4s linear infinite reverse;transform-origin:center}
+  .oil{fill:var(--steel);opacity:.9}
+  #s2 .tag1{top:24%;left:7%} #s2 .tag2{top:24%;right:7%} #s2 .tag3{bottom:26%;left:50%;transform:translateX(-50%);text-align:center}
+
+  /* ---------- сцена 3: планетарный ряд ---------- */
+  #s3 .p3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(14deg)}
+  #s3 svg{position:absolute;left:50%;top:47%;width:92%;transform:translate(-50%,-50%)}
+  #s3 .carrier{transform-origin:250px 250px;animation:spin 9s linear infinite}
+  .sunrot{transform-origin:250px 250px;animation:spin 3s linear infinite}
+  .pr1{transform-origin:147px 250px;animation:spin 4.5s linear infinite reverse}
+  .pr2{transform-origin:353px 250px;animation:spin 4.5s linear infinite reverse}
+  .pr3{transform-origin:250px 147px;animation:spin 4.5s linear infinite reverse}
+  .pr4{transform-origin:250px 353px;animation:spin 4.5s linear infinite reverse}
+  .ringrot{transform-origin:250px 250px}
+  #s3 .glow-sun{animation:blinkS 1.6s ease-in-out 1s 2} 
+  @keyframes blinkS{0%,100%{opacity:0}50%{opacity:1}}
+  #s3 .lbl{position:absolute;font-size:clamp(10px,3.2cqw,15px)}
+  #s3 .l1{top:17%;left:6%} #s3 .l2{top:15%;right:5%} #s3 .l3{bottom:24%;right:6%} #s3 .l4{bottom:24%;left:6%}
+  #s3 .l1 i{color:var(--accent)} #s3 .l2 i{color:var(--steel)} #s3 .l3 i{color:var(--ok)} #s3 .l4 i{color:#ffd35d}
+
+  /* ---------- сцена 4: гидроблок ---------- */
+  #s4 svg{position:absolute;inset:0;width:100%;height:100%}
+  .piston{transition:transform 1.2s cubic-bezier(.5,0,.3,1)}
+  .press{stroke-dasharray:8 10;animation:flow 1s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-18}}
+  #s4 .tag1{top:23%;left:6%} #s4 .tag2{top:23%;right:6%} #s4 .tag3{bottom:27%;left:50%;transform:translateX(-50%)}
+
+  /* ---------- сцена 5 ---------- */
+  #s5 .road{position:absolute;bottom:0;left:0;right:0;height:24%;
+    background:linear-gradient(180deg,#141d33,#0a1122 70%);border-top:2px solid #22314f}
+  #s5 .lane{position:absolute;bottom:11%;left:0;width:200%;height:4px;opacity:.5;
+    background:repeating-linear-gradient(90deg,#3c5a8f 0 60px,transparent 60px 130px);
+    animation:roadmove .55s linear infinite}
+  #s5 .car{position:absolute;bottom:11.5%;left:14%;width:52%;animation:bob .5s ease-in-out infinite}
+  .speed{position:absolute;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(141,183,255,.85));animation:zip .5s linear infinite}
+  @keyframes zip{from{transform:translateX(0);opacity:1}to{transform:translateX(-46vw);opacity:0}}
+  #s5 .prnd{position:absolute;top:9%;left:50%;transform:translateX(-50%);display:flex;gap:.55em;
+    font-weight:900;font-size:clamp(20px,6.4cqw,34px);color:#31415f}
+  #s5 .prnd span{opacity:.4;transition:.3s} #s5 .prnd span.lit{color:var(--accent);opacity:1;text-shadow:0 0 18px rgba(255,138,30,.75)}
+  #s5 .final{position:absolute;top:22%;left:6%;right:6%;text-align:center;font-weight:800;
+    font-size:clamp(17px,5.4cqw,28px);opacity:0;animation:pop .8s .4s ease forwards}
+  #s5 .final em{color:var(--accent);font-style:normal}
+  #s5 .gearchange{position:absolute;top:36%;left:50%;transform:translateX(-50%);font-weight:900;
+    font-size:clamp(30px,10cqw,58px);color:var(--ok);opacity:.9;text-shadow:0 0 24px rgba(57,217,138,.5)}
+
+  /* ---------- управление ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;height:6.5%;display:flex;align-items:center;gap:4%;
+    padding:0 5%;background:linear-gradient(180deg,transparent,rgba(3,7,15,.85));z-index:40}
+  #bar button{background:rgba(93,178,255,.14);border:1px solid rgba(93,178,255,.4);color:var(--ink);
+    border-radius:9px;padding:.4em .8em;font-size:clamp(11px,3.2cqw,15px);font-weight:700;cursor:pointer}
+  #bar button:hover{background:rgba(93,178,255,.28)}
+  #prog{flex:1;height:6px;border-radius:4px;background:#1c2a47;overflow:hidden}
+  #prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--steel),var(--accent))}
+  #start{
+    position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:rgba(5,10,20,.88);backdrop-filter:blur(6px);cursor:pointer;text-align:center;padding:8%;
+  }
+  #start .play{width:96px;height:96px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 60px rgba(255,138,30,.55);transition:transform .2s}
+  #start:hover .play{transform:scale(1.08)}
+  #start .play::after{content:"";margin-left:8px;border-left:30px solid #12131a;border-top:19px solid transparent;border-bottom:19px solid transparent}
+  #start h2{font-size:clamp(18px,5.6cqw,30px);font-weight:900}
+  #start p{color:#9db4d8;font-size:clamp(11px,3.4cqw,16px);max-width:34ch}
+</style>
+</head>
+<body>
+<div id="stage" style="container-type:inline-size">
+
+  <!-- СЦЕНА 1: интро -->
+  <section class="scene" id="s1">
+    <div class="road"><div class="lane"></div></div>
+    <div class="s1title">Как работает<br><em>автомат</em>?</div>
+    <div class="s1sub">Коробка передач · за 53 секунды</div>
+    <svg class="car" viewBox="0 0 300 130">
+      <defs>
+        <linearGradient id="bodyg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff9c3f"/><stop offset="1" stop-color="#e05f00"/>
+        </linearGradient>
+      </defs>
+      <path d="M18 92 L38 90 C50 62 82 48 120 48 L170 48 C205 48 232 60 252 78 L272 82 C282 84 286 88 286 96 L284 104 L16 104 Z" fill="url(#bodyg)"/>
+      <path d="M78 88 C88 66 108 56 130 56 L166 56 C192 56 212 66 226 82 Z" fill="#0d1526" opacity=".85"/>
+      <rect x="16" y="98" width="268" height="8" rx="4" fill="#8a3c00"/>
+      <circle cx="80" cy="104" r="22" fill="#0d1526"/><circle cx="80" cy="104" r="10" fill="#8fa2ba"/>
+      <g class="wheel" style="transform-origin:80px 104px"><circle cx="80" cy="104" r="22" fill="none" stroke="#39485f" stroke-width="5" stroke-dasharray="7 9"/></g>
+      <circle cx="222" cy="104" r="22" fill="#0d1526"/><circle cx="222" cy="104" r="10" fill="#8fa2ba"/>
+      <g class="wheel" style="transform-origin:222px 104px"><circle cx="222" cy="104" r="22" fill="none" stroke="#39485f" stroke-width="5" stroke-dasharray="7 9"/></g>
+      <rect x="252" y="84" width="26" height="10" rx="5" fill="#ffe9b0"/>
+    </svg>
+  </section>
+
+  <!-- СЦЕНА 2: гидротрансформатор -->
+  <section class="scene" id="s2">
+    <svg viewBox="0 0 450 800">
+      <defs>
+        <radialGradient id="hc" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#22344f"/><stop offset="1" stop-color="#0b1526"/>
+        </radialGradient>
+      </defs>
+      <circle cx="225" cy="400" r="215" fill="url(#hc)" stroke="#2c4266" stroke-width="3"/>
+      <circle cx="225" cy="400" r="150" fill="none" stroke="#31507c" stroke-width="2" stroke-dasharray="5 9" opacity=".7"/>
+      <!-- насосное колесо -->
+      <g class="spin-cw" style="transform-origin:225px 330px">
+        <circle cx="225" cy="330" r="112" fill="none" stroke="#5db2ff" stroke-width="4" opacity=".9"/>
+        <g stroke="#8ec4ff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".95">
+          <path d="M225 330 Q160 300 140 245"/><path d="M225 330 Q290 300 310 245"/>
+          <path d="M225 330 Q255 255 225 220"/><path d="M225 330 Q195 255 225 220"/>
+          <path d="M225 330 Q160 360 140 415"/><path d="M225 330 Q290 360 310 415"/>
+          <path d="M225 330 Q255 405 225 440"/><path d="M225 330 Q195 405 225 440"/>
+        </g>
+        <circle cx="225" cy="330" r="26" fill="#8fa2ba" stroke="#c9d6e8" stroke-width="4"/>
+      </g>
+      <!-- турбинное колесо -->
+      <g class="spin-ccw" style="transform-origin:225px 480px">
+        <circle cx="225" cy="480" r="112" fill="none" stroke="#ff8a1e" stroke-width="4" opacity=".9"/>
+        <g stroke="#ffb066" stroke-width="7" stroke-linecap="round" fill="none" opacity=".95">
+          <path d="M225 480 Q160 450 140 395"/><path d="M225 480 Q290 450 310 395"/>
+          <path d="M225 480 Q255 405 225 370"/><path d="M225 480 Q195 405 225 370"/>
+          <path d="M225 480 Q160 510 140 565"/><path d="M225 480 Q290 510 310 565"/>
+          <path d="M225 480 Q255 555 225 590"/><path d="M225 480 Q195 555 225 590"/>
+        </g>
+        <circle cx="225" cy="480" r="26" fill="#8fa2ba" stroke="#c9d6e8" stroke-width="4"/>
+      </g>
+      <!-- поток масла -->
+      <g>
+        <circle class="oil" r="6"><animateMotion dur="1.6s" repeatCount="indefinite" path="M225 218 A112 112 0 0 1 337 330 A112 112 0 0 1 300 415"/></circle>
+        <circle class="oil" r="5"><animateMotion dur="1.9s" begin=".3s" repeatCount="indefinite" path="M190 222 A112 112 0 0 1 300 240"/></circle>
+        <circle class="oil" r="6"><animateMotion dur="1.7s" begin=".6s" repeatCount="indefinite" path="M113 430 A112 112 0 0 0 225 592 A112 112 0 0 0 150 560"/></circle>
+        <circle class="oil" r="5"><animateMotion dur="2s" begin=".9s" repeatCount="indefinite" path="M150 560 A112 112 0 0 0 340 480"/></circle>
+      </g>
+      <!-- вал -->
+      <rect x="215" y="440" width="20" height="260" rx="8" fill="#3a4a63" stroke="#5a6b82" stroke-width="2"/>
+    </svg>
+    <div class="tag tag1">Двигатель → <b>насосное колесо</b></div>
+    <div class="tag tag2"><b>Турбина</b> → в коробку</div>
+    <div class="tag tag3">Связь через <b>жидкость</b>, без жёсткого сцепления</div>
+  </section>
+
+  <!-- СЦЕНА 3: планетарный ряд -->
+  <section class="scene" id="s3">
+    <div class="p3d">
+      <svg viewBox="0 0 500 500" id="s3svg"></svg>
+    </div>
+    <div class="lbl l1"><b><i>Солнечная</i></b> шестерня</div>
+    <div class="lbl l2"><i>Сателлиты</i> на водиле</div>
+    <div class="lbl l3"><i>Коронная</i> шестерня</div>
+    <div class="lbl l4">Держим элемент — <b>меняем передачу</b></div>
+  </section>
+
+  <!-- СЦЕНА 4: гидроблок -->
+  <section class="scene" id="s4">
+    <svg viewBox="0 0 450 800">
+      <defs>
+        <linearGradient id="vb" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#31415f"/><stop offset="1" stop-color="#1a2540"/>
+        </linearGradient>
+      </defs>
+      <rect x="55" y="250" width="340" height="330" rx="26" fill="url(#vb)" stroke="#4a5f85" stroke-width="3"/>
+      <!-- каналы -->
+      <g stroke="#0e1830" stroke-width="26" stroke-linecap="round" fill="none">
+        <path d="M90 330 H360"/><path d="M90 420 H360"/><path d="M90 510 H360"/>
+        <path d="M140 300 V560"/><path d="M310 300 V560"/>
+      </g>
+      <!-- поток масла -->
+      <g class="press" stroke="#5db2ff" stroke-width="7" stroke-linecap="round" fill="none">
+        <path d="M90 330 H360"/><path d="M90 510 H240"/><path d="M140 300 V560"/>
+      </g>
+      <g class="press" stroke="#ff8a1e" stroke-width="7" stroke-linecap="round" fill="none" style="animation-delay:.4s">
+        <path d="M310 300 V480"/>
+      </g>
+      <!-- золотники -->
+      <g class="piston" id="pist1">
+        <rect x="118" y="306" width="44" height="48" rx="10" fill="#c9d6e8" stroke="#eaf2ff" stroke-width="3"/>
+      </g>
+      <g class="piston" id="pist2">
+        <rect x="288" y="486" width="44" height="48" rx="10" fill="#ffb066" stroke="#ffd9ad" stroke-width="3"/>
+      </g>
+      <!-- пакет фрикционов -->
+      <g id="clutch">
+        <rect x="150" y="640" width="150" height="16" rx="6" fill="#8fa2ba"/>
+        <rect x="150" y="660" width="150" height="16" rx="6" fill="#5a6b82"/>
+        <rect x="150" y="680" width="150" height="16" rx="6" fill="#8fa2ba"/>
+        <rect x="150" y="700" width="150" height="16" rx="6" fill="#5a6b82" id="cl2"/>
+        <rect x="150" y="720" width="150" height="16" rx="6" fill="#8fa2ba" id="cl3"/>
+        <text x="225" y="775" text-anchor="middle" fill="#9db4d8" font-size="24" font-weight="700" font-family="inherit" id="cltxt">фрикционы</text>
+      </g>
+      <!-- насос давления -->
+      <circle cx="225" cy="180" r="52" fill="#0d1830" stroke="#31507c" stroke-width="3"/>
+      <g class="spin-cw" style="transform-origin:225px 180px">
+        <path d="M225 180 L225 138 M225 180 L263 200 M225 180 L187 200" stroke="#5db2ff" stroke-width="8" stroke-linecap="round"/>
+      </g>
+      <text x="225" y="106" text-anchor="middle" fill="#8ec4ff" font-size="26" font-weight="800" font-family="inherit">насос</text>
+      <path d="M225 232 V250" stroke="#5db2ff" stroke-width="7" class="press"/>
+    </svg>
+    <div class="tag tag1"><b>Клапаны</b> направляют масло</div>
+    <div class="tag tag2">Давление → <b>фрикционы</b></div>
+    <div class="tag tag3">Плавное <b>включение</b> элемента ряда</div>
+  </section>
+
+  <!-- СЦЕНА 5: итог -->
+  <section class="scene" id="s5">
+    <div class="prnd"><span>P</span><span>R</span><span>N</span><span id="d5">D</span></div>
+    <div class="final">Гидравлика + электроника = <em>разгон без рывков</em></div>
+    <div class="gearchange" id="gindic">1 → 2 → 3</div>
+    <svg class="car" viewBox="0 0 300 130">
+      <path d="M18 92 L38 90 C50 62 82 48 120 48 L170 48 C205 48 232 60 252 78 L272 82 C282 84 286 88 286 96 L284 104 L16 104 Z" fill="url(#bodyg)"/>
+      <path d="M78 88 C88 66 108 56 130 56 L166 56 C192 56 212 66 226 82 Z" fill="#0d1526" opacity=".85"/>
+      <rect x="16" y="98" width="268" height="8" rx="4" fill="#8a3c00"/>
+      <circle cx="80" cy="104" r="22" fill="#0d1526"/><circle cx="80" cy="104" r="10" fill="#8fa2ba"/>
+      <g class="wheel" style="transform-origin:80px 104px"><circle cx="80" cy="104" r="22" fill="none" stroke="#39485f" stroke-width="5" stroke-dasharray="7 9"/></g>
+      <circle cx="222" cy="104" r="22" fill="#0d1526"/><circle cx="222" cy="104" r="10" fill="#8fa2ba"/>
+      <g class="wheel" style="transform-origin:222px 104px"><circle cx="222" cy="104" r="22" fill="none" stroke="#39485f" stroke-width="5" stroke-dasharray="7 9"/></g>
+      <rect x="252" y="84" width="26" height="10" rx="5" fill="#ffe9b0"/>
+    </svg>
+    <div class="road"><div class="lane"></div></div>
+  </section>
+
+  <div id="caps"><span></span></div>
+  <div id="bar">
+    <button id="bplay">❚❚</button>
+    <button id="brestart">⟲</button>
+    <div id="prog"><i></i></div>
+    <button id="bmute">🔊</button>
+  </div>
+
+  <div id="start">
+    <div class="play"></div>
+    <h2>Как работает коробка-автомат</h2>
+    <p>Анимация + озвучка · 53 секунды. Нажмите, чтобы начать (звук включится после клика — так требует браузер).</p>
+  </div>
+</div>
+
+<script>
+/* ================= генерация шестерён (сцена 3) ================= */
+function gearPath(cx, cy, teeth, rOut, rIn){
+  let p = "";
+  const step = (Math.PI*2)/teeth;
+  for(let i=0;i<teeth;i++){
+    const a = i*step;
+    const a1=a, a2=a+step*.28, a3=a+step*.5, a4=a+step*.78;
+    const pt=(r,ang)=>`${(cx+r*Math.cos(ang)).toFixed(1)} ${(cy+r*Math.sin(ang)).toFixed(1)}`;
+    p += (i? "L":"M")+pt(rOut,a1)+" L"+pt(rOut,a2)+" L"+pt(rIn,a3)+" L"+pt(rIn,a4)+" ";
+  }
+  return p+"Z";
+}
+const NS="http://www.w3.org/2000/svg";
+const s3svg=document.getElementById("s3svg");
+function addGear(parent,cx,cy,teeth,rOut,rIn,fill,stroke,rotClass,op){
+  const g=document.createElementNS(NS,"g");
+  if(rotClass) g.setAttribute("class",rotClass);
+  const d=document.createElementNS(NS,"path");
+  d.setAttribute("d",gearPath(cx,cy,teeth,rOut,rIn));
+  d.setAttribute("fill",fill); d.setAttribute("stroke",stroke); d.setAttribute("stroke-width","4");
+  if(op!==undefined) d.setAttribute("opacity",op);
+  const hub=document.createElementNS(NS,"circle");
+  hub.setAttribute("cx",cx);hub.setAttribute("cy",cy);hub.setAttribute("r",rIn*.32);
+  hub.setAttribute("fill","#0d1526");hub.setAttribute("stroke",stroke);hub.setAttribute("stroke-width","3");
+  g.appendChild(d);g.appendChild(hub);parent.appendChild(g);
+  return g;
+}
+/* водило */
+const carrier=document.createElementNS(NS,"g"); carrier.setAttribute("class","carrier");
+const cbar=document.createElementNS(NS,"path");
+cbar.setAttribute("d","M250 250 L147 250 M250 250 L353 250 M250 250 L250 147 M250 250 L250 353");
+cbar.setAttribute("stroke","#5a6b82");cbar.setAttribute("stroke-width","16");cbar.setAttribute("stroke-linecap","round");cbar.setAttribute("opacity",".85");
+carrier.appendChild(cbar); s3svg.appendChild(carrier);
+/* корона */
+const ring=addGear(s3svg,250,250,36,238,206,"none","#39d98a","ringrot",.95);
+/* сателлиты */
+addGear(carrier,147,250,12,52,40,"#274a78","#5db2ff","pr1");
+addGear(carrier,353,250,12,52,40,"#274a78","#5db2ff","pr2");
+addGear(carrier,250,147,12,52,40,"#274a78","#5db2ff","pr3");
+addGear(carrier,250,353,12,52,40,"#274a78","#5db2ff","pr4");
+/* солнце */
+const sun=addGear(s3svg,250,250,12,66,52,"#7a3c00","#ff8a1e","sunrot");
+const sunGlow=document.createElementNS(NS,"circle");
+sunGlow.setAttribute("cx",250);sunGlow.setAttribute("cy",250);sunGlow.setAttribute("r",78);
+sunGlow.setAttribute("fill","none");sunGlow.setAttribute("stroke","#ff8a1e");sunGlow.setAttribute("stroke-width","4");
+sunGlow.setAttribute("class","glow-sun"); s3svg.appendChild(sunGlow);
+
+/* ================= сценарий и тайминги ================= */
+const SCENES=[
+  {el:"s1",dur:6, voice:"Как работает автоматическая коробка передач? Разбираем по частям.",
+   cap:"Как работает <b>автомат</b>? Разбираем по частям"},
+  {el:"s2",dur:12,voice:"Всё начинается с гидротрансформатора. Он передаёт момент от двигателя в коробку через жидкость, без жёсткой связи. На малых оборотах он проскальзывает, а затем блокируется муфтой.",
+   cap:"<b>Гидротрансформатор:</b> момент передаётся жидкостью, без жёсткой связи"},
+  {el:"s3",dur:14,voice:"Сердце коробки — планетарный ряд. В центре солнечная шестерня, вокруг сателлиты, снаружи коронная шестерня. Удерживая разные элементы, получаем разные передачи — вперёд, назад и нейтраль.",
+   cap:"<b>Планетарный ряд:</b> держим элемент — меняем передачу"},
+  {el:"s4",dur:12,voice:"Переключает передачи гидроблок. Клапаны направляют давление масла к фрикционам и тормозам, плавно подключая нужные элементы планетарного ряда.",
+   cap:"<b>Гидроблок:</b> давление масла включает фрикционы"},
+  {el:"s5",dur:9, voice:"Электроника выбирает момент, гидравлика плавно выполняет переключение — и машина разгоняется без рывков. Теперь вы знаете, как работает автомат.",
+   cap:"Плавный разгон <b>без рывков</b>"}
+];
+const TOTAL=SCENES.reduce((s,x)=>s+x.dur,0);
+
+/* ================= озвучка ================= */
+/* Приоритет: аудиофайлы audio/scene1.mp3 … scene5.mp3. Если файлов нет — Web Speech API (ru-RU). */
+const AUDIO_DIR="audio/";
+let audioOK=null, muted=false, currentAudio=null;
+function probeAudio(){
+  return new Promise(res=>{
+    const a=new Audio(); let done=false;
+    const fin=ok=>{if(!done){done=true;res(ok)}};
+    a.addEventListener("canplaythrough",()=>fin(true));
+    a.addEventListener("error",()=>fin(false));
+    a.src=AUDIO_DIR+"scene1.mp3";
+    a.load(); setTimeout(()=>fin(false),2500);
+  });
+}
+function speak(text){
+  if(muted) return;
+  if(audioOK){
+    currentAudio=new Audio(AUDIO_DIR+"scene"+(idx+1)+".mp3");
+    currentAudio.play().catch(()=>speakFallback(text));
+  }else{
+    speakFallback(text);
+  }
+}
+function speakFallback(text){
+  if("speechSynthesis" in window){
+    try{speechSynthesis.cancel()}catch(e){}
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="ru-RU"; u.rate=1.02; u.pitch=1;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ru"));
+    if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }
+}
+function stopSpeak(){
+  if(currentAudio){try{currentAudio.pause()}catch(e){} currentAudio=null;}
+  try{speechSynthesis.cancel()}catch(e){}
+}
+
+/* ================= плеер ================= */
+const startEl=document.getElementById("start"), caps=document.getElementById("caps");
+const prog=document.querySelector("#prog i");
+let idx=-1, t0=0, playing=false, raf=null, sceneElapsed=0;
+
+function setScene(i){
+  document.querySelectorAll(".scene").forEach(s=>s.classList.remove("on"));
+  document.getElementById(SCENES[i].el).classList.add("on");
+  caps.querySelector("span").innerHTML=SCENES[i].cap;
+  idx=i;
+}
+function playScene(i){
+  setScene(i);
+  speak(SCENES[i].voice);
+  sceneExtra(i);
+  sceneElapsed=0; t0=performance.now();
+}
+function sceneExtra(i){
+  if(i===3){
+    const p1=document.getElementById("pist1"), p2=document.getElementById("pist2");
+    p1.style.transform="translate(90px,114px)"; p2.style.transform="translate(0,-90px)";
+    const c2=document.getElementById("cl2"), c3=document.getElementById("cl3");
+    c2.style.transform="translateY(2px)"; c3.style.transform="translateY(-2px)";
+    document.getElementById("cltxt").textContent="фрикционы ↔ замкнуты";
+  }
+  if(i===4){
+    document.getElementById("d5").classList.add("lit");
+  }
+}
+function resetExtras(){
+  const p1=document.getElementById("pist1"), p2=document.getElementById("pist2");
+  p1.style.transform="none"; p2.style.transform="none";
+  document.getElementById("cl2").style.transform="none";
+  document.getElementById("cl3").style.transform="none";
+  document.getElementById("cltxt").textContent="фрикционы";
+  document.getElementById("d5").classList.remove("lit");
+}
+function loop(now){
+  if(!playing) return;
+  sceneElapsed=(now-t0)/1000;
+  const passed=SCENES.slice(0,idx).reduce((s,x)=>s+x.dur,0)+Math.min(sceneElapsed,SCENES[idx].dur);
+  prog.style.width=(passed/TOTAL*100)+"%";
+  if(sceneElapsed>=SCENES[idx].dur){
+    if(idx+1<SCENES.length){ stopSpeak(); playScene(idx+1); }
+    else { finish(); return; }
+  }
+  raf=requestAnimationFrame(loop);
+}
+function finish(){ playing=false; stopSpeak(); prog.style.width="100%";
+  document.getElementById("bplay").textContent="▶"; }
+function start(){
+  resetExtras(); stopSpeak(); playing=true;
+  document.getElementById("bplay").textContent="❚❚";
+  playScene(0); raf=requestAnimationFrame(loop);
+}
+function pauseResume(){
+  if(!playing){
+    if(idx<0){ start(); return; }
+    playing=true; t0=performance.now()-sceneElapsed*1000;
+    speak(SCENES[idx].voice);
+    document.getElementById("bplay").textContent="❚❚";
+    raf=requestAnimationFrame(loop);
+  }else{
+    playing=false; cancelAnimationFrame(raf); stopSpeak();
+    document.getElementById("bplay").textContent="▶";
+  }
+}
+document.getElementById("start").addEventListener("click",async()=>{
+  startEl.style.display="none";
+  audioOK=await probeAudio();
+  if("speechSynthesis" in window) speechSynthesis.getVoices();
+  start();
+});
+document.getElementById("bplay").addEventListener("click",pauseResume);
+document.getElementById("brestart").addEventListener("click",()=>{start()});
+document.getElementById("bmute").addEventListener("click",e=>{
+  muted=!muted; e.target.textContent=muted?"🔇":"🔊"; if(muted) stopSpeak();
+});
+</script>
+</body>
+</html>
