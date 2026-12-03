@@ -1,0 +1,14 @@
+{
+  "name": "ragdoll-2d",
+  "version": "1.0.0",
+  "description": "Реалистичный 2D-рагдолл с физикой на Verlet-интеграции",
+  "main": "index.html",
+  "scripts": {
+    "test": "node test.js",
+    "shots": "node shot-node.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}
